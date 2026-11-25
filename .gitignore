@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.codebase-memory/
+*.log
+.DS_Store

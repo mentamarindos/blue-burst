@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Blue Burst — Room 01</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="game"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="hud-box"><span class="hud-label">RINGS</span><span id="rings">0</span></div>
+        <div class="hud-box"><span class="hud-label">TIME</span><span id="time">60</span></div>
+        <div class="hud-box"><span class="hud-label">SCORE</span><span id="score">0</span></div>
+      </div>
+
+      <div id="toast" class="hidden"></div>
+
+      <div id="menu" class="overlay">
+        <div class="panel">
+          <h1>BLUE BURST</h1>
+          <p class="subtitle">ROOM 01 — SPEED TRIAL</p>
+          <div class="keys">
+            <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> Mover</span>
+            <span><kbd>Espacio</kbd> Saltar (x2 = doble salto)</span>
+            <span><kbd>Enter</kbd> Empezar</span>
+          </div>
+          <p class="hint">Pisa a los enemigos. Esquiva las espinas.</p>
+          <div class="buttons">
+            <button id="start">ROOM 01</button>
+            <button id="endless">ENDLESS ∞</button>
+          </div>
+          <p class="hint">ENTER = endless · Puntos por distancia, anillos y enemigos.</p>
+          <p class="credit">Arte: Amaweks / OpenGameArt — CC-BY 4.0</p>
+        </div>
+      </div>
+
+      <div id="clear" class="overlay hidden">
+        <div class="panel">
+          <h1>ROOM CLEAR</h1>
+          <p id="clear-stats"></p>
+          <button id="restart">REINTENTAR</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
