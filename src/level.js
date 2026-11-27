@@ -60,6 +60,7 @@ export function createLevel(scene, atlas, options = {}) {
   const spikes = [];
   const ringPositions = [];
   const enemySpawns = [];
+  const powerupSpawns = [];
   const checkpoints = [];
   const spawn = { x: 60, y: 390 };
   const goal = { x: 880, y: 380, w: 36, h: 80 };
@@ -156,18 +157,36 @@ export function createLevel(scene, atlas, options = {}) {
     { x: 810, y: 200, type: 'flying' }
   );
 
+  // Power-ups: immunity, extra life, flight, ring magnet, speed.
+  powerupSpawns.push(
+    { x: 120, y: 420, type: 'speed' },
+    { x: 390, y: 312, type: 'shield' },
+    { x: 480, y: 252, type: 'life' },
+    { x: 660, y: 332, type: 'fly' },
+    { x: 820, y: 300, type: 'magnet' }
+  );
+
   if (endless) {
     const moreRings = ringPositions.map((p) => ({ x: p.x + VIEW_W, y: p.y }));
     const moreEnemies = enemySpawns.map((e) => ({ ...e, x: e.x + VIEW_W }));
+    const morePowerups = powerupSpawns.map((p) => ({ ...p, x: p.x + VIEW_W }));
     for (const p of moreRings) ringPositions.push(p);
     for (const e of moreEnemies) enemySpawns.push(e);
+    for (const p of morePowerups) powerupSpawns.push(p);
   }
 
-  // --- parallax backdrop: two flat quads behind everything ---
-  const bgW = endless ? VIEW_W * 2 : VIEW_W;
+  // --- parallax backdrop: sky bands + scrolling clouds/hills/trees/bushes ---
+  // Kept in its own group so level.scroll() does not move the background with
+  // the treadmill; parallax speed is controlled separately by updateBackground().
+  const bgGroup = new THREE.Group();
+  bgGroup.name = 'background';
+  scene.add(bgGroup);
+
+  const bgW = VIEW_W * 2;
   const b = builder();
-  b.quad(0, 0, bgW, VIEW_H, 0x0b1226, -4);
-  b.quad(0, 280, bgW, VIEW_H - 280, 0x1a2b52, -3);
+  b.quad(0, 0, bgW, VIEW_H, 0x0b1226, -6);
+  b.quad(0, 170, bgW, 190, 0x16294b, -5);
+  b.quad(0, 330, bgW, VIEW_H - 330, 0x244a6b, -4);
   const bgGeo = b.build();
   const bgMat = new THREE.MeshBasicMaterial({
     vertexColors: true,
@@ -175,8 +194,63 @@ export function createLevel(scene, atlas, options = {}) {
     depthWrite: false,
   });
   const bgMesh = new THREE.Mesh(bgGeo, bgMat);
-  bgMesh.renderOrder = -10;
-  group.add(bgMesh);
+  bgMesh.renderOrder = -20;
+  bgGroup.add(bgMesh);
+
+  const BG_LAYERS = [];
+  const makeLayer = (name, count, scale, baseY, spread, factor, order, z) => {
+    const f = atlas.frame(name);
+    const w = f.w * scale;
+    const h = f.h * scale;
+    const mesh = new THREE.InstancedMesh(atlas.geometry(name), atlas.material, count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    bgGroup.add(mesh);
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      items.push({
+        x: (i / count) * spread + (i % 3) * 13,
+        y: baseY + (i % 4) * 9,
+        factor,
+        w,
+        h,
+      });
+    }
+    BG_LAYERS.push({ mesh, items, spread: spread + w });
+    return items;
+  };
+
+  makeLayer('bg_hill', 5, 2.5, 385, VIEW_W + 180, 0.12, -15, -3);
+  makeLayer('bg_cloud', 7, 1.6, 45, VIEW_W + 160, 0.24, -14, -2.5);
+  makeLayer('bg_tree', 9, 1.7, 405, VIEW_W + 120, 0.46, -13, -2);
+  makeLayer('bg_bush', 11, 1.8, 442, VIEW_W + 100, 0.72, -12, -1);
+
+  const sunItems = makeLayer('bg_sun', 1, 2.2, 60, VIEW_W, 0, -16, -3);
+  sunItems[0].x = 820;
+  sunItems[0].y = 60;
+
+  const BG_DUMMY = new THREE.Object3D();
+  const updateBackground = (progressDx, dt) => {
+    const drift = 6 * dt;
+    for (let l = 0; l < BG_LAYERS.length; l++) {
+      const layer = BG_LAYERS[l];
+      const items = layer.items;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.factor > 0) {
+          it.x -= progressDx * it.factor + drift;
+          while (it.x < -it.w) it.x += layer.spread;
+        }
+        BG_DUMMY.position.set(it.x, it.y, -2);
+        BG_DUMMY.scale.set(it.w, it.h, 1);
+        BG_DUMMY.updateMatrix();
+        layer.mesh.setMatrixAt(i, BG_DUMMY.matrix);
+      }
+      layer.mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+  updateBackground(0, 0);
 
   const terrainMat = new THREE.MeshBasicMaterial({
     vertexColors: true,
@@ -212,12 +286,19 @@ export function createLevel(scene, atlas, options = {}) {
 
   const dispose = () => {
     scene.remove(group);
+    scene.remove(bgGroup);
     group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && o.geometry !== terrainGeo && o.geometry !== bgGeo) o.geometry.dispose();
     });
+    bgGroup.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+    });
+    terrainGeo.dispose();
+    bgGeo.dispose();
     terrainMat.dispose();
     bgMat.dispose();
     group.clear();
+    bgGroup.clear();
   };
 
   return {
@@ -227,9 +308,11 @@ export function createLevel(scene, atlas, options = {}) {
     spikes,
     ringPositions,
     enemySpawns,
+    powerupSpawns,
     checkpoints,
     group,
     scroll,
+    updateBackground,
     endless,
     dispose,
   };

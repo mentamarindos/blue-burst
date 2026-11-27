@@ -12,6 +12,7 @@
 
       <div id="hud" class="hidden">
         <div class="hud-box"><span class="hud-label">RINGS</span><span id="rings">0</span></div>
+        <div class="hud-box"><span class="hud-label">LIVES</span><span id="lives">3</span></div>
         <div class="hud-box"><span class="hud-label">TIME</span><span id="time">60</span></div>
         <div class="hud-box"><span class="hud-label">SCORE</span><span id="score">0</span></div>
       </div>
@@ -22,18 +23,31 @@
         <div class="panel">
           <h1>BLUE BURST</h1>
           <p class="subtitle">ROOM 01 — SPEED TRIAL</p>
+          <div id="characters" class="characters"></div>
+          <p id="char-hint" class="hint"></p>
           <div class="keys">
             <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> Mover</span>
-            <span><kbd>Espacio</kbd> Saltar (x2 = doble salto)</span>
+            <span><kbd>Espacio</kbd> Saltar / doble salto / volar</span>
             <span><kbd>Enter</kbd> Empezar</span>
           </div>
-          <p class="hint">Pisa a los enemigos. Esquiva las espinas.</p>
+          <p class="hint">Pisa a los enemigos. Recoge anillos y power-ups. Esquiva las espinas.</p>
           <div class="buttons">
             <button id="start">ROOM 01</button>
             <button id="endless">ENDLESS ∞</button>
           </div>
           <p class="hint">ENTER = endless · Puntos por distancia, anillos y enemigos.</p>
           <p class="credit">Arte: Amaweks / OpenGameArt — CC-BY 4.0</p>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="panel">
+          <h1>PAUSA</h1>
+          <p class="hint">Esc para reanudar</p>
+          <div class="buttons">
+            <button id="resume">REANUDAR</button>
+            <button id="quit">TERMINAR JUEGO</button>
+          </div>
         </div>
       </div>
 

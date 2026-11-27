@@ -61,6 +61,7 @@ export class Entities {
       onHurt: hooks.onHurt || NOOP,
       onGoal: hooks.onGoal || NOOP,
       onCheckpoint: hooks.onCheckpoint || NOOP,
+      onPowerup: hooks.onPowerup || NOOP,
     };
 
     this.group = new THREE.Group();
@@ -71,6 +72,7 @@ export class Entities {
     this._prevBottom = 0;
     this._goalHit = false;
     this._cpFired = [];
+    this._magnetTimer = 0;
 
     this._enemies = [];
     this._buildEnemies();
@@ -78,6 +80,9 @@ export class Entities {
     this._rings = [];
     this._ringMesh = null;
     this._buildRings();
+
+    this._powerups = [];
+    this._buildPowerups();
 
     this._parts = [];
     this._partMesh = null;
@@ -118,6 +123,7 @@ export class Entities {
       }
 
       const mesh = new THREE.Mesh(this.atlas.geometry(def.frames[0]), this.atlas.material);
+      mesh.renderOrder = 100;
       mesh.scale.set(w, h, 1);
       mesh.position.set(x, y, 1);
       this.group.add(mesh);
@@ -170,6 +176,7 @@ export class Entities {
     if (n === 0) return;
 
     const mesh = new THREE.InstancedMesh(this.atlas.geometry('ring_0'), this.atlas.material, n);
+    mesh.renderOrder = 100;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     this.group.add(mesh);
@@ -179,12 +186,33 @@ export class Entities {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
+  _buildPowerups() {
+    const list = this.level.powerupSpawns || [];
+    for (let i = 0; i < list.length; i++) {
+      const spawn = list[i];
+      const name = 'power_' + spawn.type;
+      const f = this.atlas.frame(name);
+      const w = f.w * SPRITE_SCALE * 1.5;
+      const h = f.h * SPRITE_SCALE * 1.5;
+      const mesh = new THREE.Mesh(this.atlas.geometry(name), this.atlas.material);
+      mesh.renderOrder = 100;
+      mesh.scale.set(w, h, 1);
+      mesh.position.set(spawn.x, spawn.y, 1);
+      this.group.add(mesh);
+      this._powerups.push({
+        type: spawn.type, mesh, x: spawn.x, y: spawn.y,
+        x0: spawn.x, y0: spawn.y, w, h, phase: i * 0.9, collected: false,
+      });
+    }
+  }
+
   _buildParticles() {
     const mesh = new THREE.InstancedMesh(
       this.atlas.geometry('ring_1'),
       this.atlas.material,
       MAX_PARTICLES
     );
+    mesh.renderOrder = 100;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -210,9 +238,11 @@ export class Entities {
 
     this._time += dt;
     this._prevBottom = player.y + player.height;
+    if (this._magnetTimer > 0) this._magnetTimer = Math.max(0, this._magnetTimer - dt);
 
     this._updateEnemies(dt);
-    this._updateRings();
+    this._updateRings(dt, player);
+    this._updatePowerups();
     this._updateParticles(dt);
 
     if (player.alive) this._collide(player);
@@ -256,11 +286,42 @@ export class Entities {
     }
   }
 
-  _updateRings() {
+  _updatePowerups() {
+    const list = this._powerups;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (p.collected) continue;
+      p.mesh.position.set(p.x, p.y + Math.sin(this._time * 2.6 + p.phase) * 4, 1);
+      p.mesh.rotation.z = Math.sin(this._time * 2 + p.phase) * 0.12;
+    }
+  }
+
+  setMagnet(seconds) {
+    if (seconds > this._magnetTimer) this._magnetTimer = seconds;
+  }
+
+  _updateRings(dt, player) {
     const mesh = this._ringMesh;
     if (!mesh) return;
     const t = this._time;
-    for (let i = 0; i < this._rings.length; i++) this._writeRing(i, t);
+    const magnet = this._magnetTimer > 0;
+    const px = player.x + player.width * 0.5;
+    const py = player.y + player.height * 0.5;
+    for (let i = 0; i < this._rings.length; i++) {
+      const r = this._rings[i];
+      if (!r.collected && magnet) {
+        const dx = px - r.x;
+        const dy = py - r.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 150 * 150 && d2 > 1) {
+          const d = Math.sqrt(d2);
+          const pull = Math.min(d, 340 * dt);
+          r.x += (dx / d) * pull;
+          r.y += (dy / d) * pull;
+        }
+      }
+      this._writeRing(i, t);
+    }
     mesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -377,6 +438,22 @@ export class Entities {
       Audio.play('ring');
     }
 
+    // --- power-ups ---
+    const powerups = this._powerups;
+    for (let i = 0; i < powerups.length; i++) {
+      const q = powerups[i];
+      if (q.collected) continue;
+      const hw = q.w * 0.5;
+      const hh = q.h * 0.5;
+      const qy = q.mesh.position.y;
+      if (q.x + hw < p.x || q.x - hw > pr || qy + hh < p.y || qy - hh > pb) continue;
+      q.collected = true;
+      q.mesh.visible = false;
+      this.spawnBurst(q.x, qy, 8);
+      this.hooks.onPowerup(q.type);
+      Audio.play('powerup');
+    }
+
     // --- enemies ---
     const enemies = this._enemies;
     for (let i = 0; i < enemies.length; i++) {
@@ -466,6 +543,11 @@ export class Entities {
       if (!rings[i].collected) this._writeRing(i);
     }
     if (this._ringMesh) this._ringMesh.instanceMatrix.needsUpdate = true;
+    const powerups = this._powerups;
+    for (let i = 0; i < powerups.length; i++) {
+      powerups[i].x -= dx;
+      powerups[i].mesh.position.x = powerups[i].x;
+    }
     const parts = this._parts;
     for (let i = 0; i < parts.length; i++) parts[i].x -= dx;
   }
@@ -494,6 +576,17 @@ export class Entities {
       this._writeRing(i);
     }
     if (this._ringMesh) this._ringMesh.instanceMatrix.needsUpdate = true;
+
+    const powerups = this._powerups;
+    for (let i = 0; i < powerups.length; i++) {
+      const q = powerups[i];
+      q.collected = false;
+      q.x = q.x0;
+      q.y = q.y0;
+      q.mesh.visible = true;
+      q.mesh.position.set(q.x, q.y, 1);
+    }
+    this._magnetTimer = 0;
 
     this._clearParticles();
   }

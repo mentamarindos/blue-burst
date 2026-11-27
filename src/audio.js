@@ -7,6 +7,8 @@ const SOUNDS = {
   death: { type: 'sawtooth', f0: 420, f1: 55, dur: 0.24, vol: 0.09 },
   goal: { type: 'triangle', f0: 700, f1: 1560, dur: 0.22, vol: 0.08 },
   checkpoint: { type: 'sine', f0: 780, f1: 1180, dur: 0.14, vol: 0.07 },
+  powerup: { type: 'triangle', f0: 520, f1: 1480, dur: 0.20, vol: 0.085 },
+  oneup: { type: 'square', f0: 660, f1: 1320, dur: 0.20, vol: 0.07 },
 };
 
 let ctx = null;

@@ -30,7 +30,7 @@ export const JUMP_BUFFER = 0.12;
 
 export const PLAYER_W = 30;
 export const PLAYER_H = 44;
-export const SPRITE_SCALE = 2; // 20x23 source frame -> 40x46 world px
+export const SPRITE_SCALE = 2; // 24x32 source frame -> 48x64 world px
 
 export const RING_VALUE = 100;
 export const ENEMY_VALUE = 200;

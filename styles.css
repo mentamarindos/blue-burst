@@ -88,6 +88,33 @@ h1 { margin: 0 0 0.2em; font-size: clamp(24px, 5vw, 52px); letter-spacing: 0.08e
 .keys { display: flex; justify-content: center; gap: 1.4em; flex-wrap: wrap; font-size: clamp(10px, 1.7vw, 15px); }
 kbd { display: inline-block; border: 1px solid var(--ink); border-bottom-width: 3px; border-radius: 3px; padding: 0.1em 0.4em; margin-right: 0.2em; }
 .hint { font-size: clamp(10px, 1.5vw, 14px); opacity: 0.8; }
+.characters {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  flex-wrap: wrap;
+  margin: 1.2em 0 0.5em;
+}
+
+.char {
+  margin: 0;
+  padding: 0.5em 0.7em;
+  min-width: 5.5em;
+  background: #142944;
+  color: var(--ink);
+  border: 2px solid #2f4d70;
+  border-bottom-width: 4px;
+  font: inherit;
+  font-size: clamp(9px, 1.4vw, 13px);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.char b { display: block; letter-spacing: 0.08em; }
+.char small { display: block; opacity: 0.65; font-size: 0.85em; }
+.char.active { border-color: var(--accent); background: #1e3a5c; }
+.char.active b { color: var(--accent); }
+
 .buttons { display: flex; justify-content: center; gap: 0.8em; flex-wrap: wrap; }
 
 button {
@@ -108,3 +135,5 @@ button:active { transform: translateY(2px); border-bottom-width: 2px; }
 .panel.danger { border-color: #ff3b5c; }
 .panel.danger h1 { color: #ff3b5c; }
 .panel.danger button { background: #ff3b5c; border-bottom-color: #8c0d24; color: #fff; }
+#quit { background: #ff9a3c; border-bottom-color: #9c5510; }
+.panel button.selected { outline: 3px solid var(--ink); outline-offset: 2px; transform: translateY(-2px); }

@@ -72,6 +72,10 @@ export class Input {
     return this._left ? -1 : 1;
   }
 
+  get jumpHeld() {
+    return this._jSpace || this._jW || this._jUp;
+  }
+
   consumeJump() {
     if (!this._jumpQueued) return false;
     this._jumpQueued = false;

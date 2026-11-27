@@ -3,10 +3,7 @@ import {
   GRAVITY,
   RUN_ACCEL,
   AIR_ACCEL,
-  MAX_SPEED,
-  BOOST_SPEED,
   GROUND_FRICTION,
-  JUMP_V,
   COYOTE_TIME,
   JUMP_BUFFER,
   PLAYER_W,
@@ -15,10 +12,7 @@ import {
   FIXED_DT,
   MAX_FRAME_DT,
 } from './config.js';
-
-const RUN_FRAMES = ['hero_run_0', 'hero_run_1', 'hero_run_2', 'hero_run_3', 'hero_run_4'];
-const ROLL_FRAMES = ['hero_roll_0', 'hero_roll_1'];
-const STAND_FRAME = 'hero_stand';
+import { DEFAULT_CHARACTER } from './characters.js';
 
 const TERMINAL_VY = 1300;
 const BOOST_DELAY = 1.2;
@@ -27,10 +21,22 @@ const MAX_STEP = 24;
 const MAX_SUBSTEPS = 5;
 
 export class Player {
-  constructor(atlas, input, solids) {
+  constructor(atlas, input, solids, character = DEFAULT_CHARACTER) {
     this.atlas = atlas;
     this.input = input;
     this.solids = solids || [];
+    this.stats = character;
+    this.framePrefix = character.prefix;
+    this.maxSpeed = character.maxSpeed;
+    this.boostSpeed = character.boostSpeed;
+    this.accelMul = character.accel;
+    this.jumpV = character.jumpV;
+    this.airJumpsMax = character.airJumps;
+    this.shieldCharges = character.shield;
+    this.flyFuelMax = character.fly ? 2.4 : 0;
+    this.flyFuel = this.flyFuelMax;
+    this.flyBoost = 0;
+    this.speedBoost = 0;
 
     this.x = 0;
     this.y = 0;
@@ -58,8 +64,8 @@ export class Player {
     this._animSet = -1;
     this._aabb = { x: 0, y: 0, w: PLAYER_W, h: PLAYER_H };
 
-    this.mesh = new THREE.Mesh(atlas.geometry(STAND_FRAME), atlas.material);
-    this._applyFrame(STAND_FRAME);
+    this.mesh = new THREE.Mesh(atlas.geometry(this.framePrefix + '_stand'), atlas.material);
+    this._applyFrame(this.framePrefix + '_stand');
     this._syncMesh();
   }
 
@@ -84,6 +90,8 @@ export class Player {
       this._invuln -= dt;
       if (this._invuln < 0) this._invuln = 0;
     }
+    if (this.flyBoost > 0) this.flyBoost = Math.max(0, this.flyBoost - dt);
+    if (this.speedBoost > 0) this.speedBoost = Math.max(0, this.speedBoost - dt);
     if (!this.alive) {
       this._syncMesh();
       return;
@@ -117,15 +125,57 @@ export class Player {
     this.facing = 1;
     this._coyote = 0;
     this._buffer = 0;
-    this._airJumps = 1;
+    this._airJumps = this.airJumpsMax;
     this._invuln = 0;
     this._boostTime = 0;
     this._accum = 0;
     this._frameTime = 0;
     this._frameIndex = -1;
     this._animSet = -1;
-    this._applyFrame(STAND_FRAME);
+    this.shieldCharges = this.stats.shield;
+    this.flyFuel = this.flyFuelMax;
+    this.flyBoost = 0;
+    this.speedBoost = 0;
+    this._applyFrame(this.framePrefix + '_stand');
     this._syncMesh();
+  }
+
+  setCharacter(character) {
+    this.stats = character;
+    this.framePrefix = character.prefix;
+    this.maxSpeed = character.maxSpeed;
+    this.boostSpeed = character.boostSpeed;
+    this.accelMul = character.accel;
+    this.jumpV = character.jumpV;
+    this.airJumpsMax = character.airJumps;
+    this.shieldCharges = character.shield;
+    this.flyFuelMax = character.fly ? 2.4 : 0;
+    this.flyFuel = this.flyFuelMax;
+    this.flyBoost = 0;
+    this.speedBoost = 0;
+    this._frameName = '';
+    this._applyFrame(this.framePrefix + '_stand');
+    this._syncMesh();
+  }
+
+  // Called by power-ups / character abilities.
+  grantInvulnerability(seconds) {
+    if (seconds > this._invuln) this._invuln = seconds;
+  }
+
+  grantFlight(seconds) {
+    if (seconds > this.flyBoost) this.flyBoost = seconds;
+  }
+
+  grantSpeed(seconds) {
+    if (seconds > this.speedBoost) this.speedBoost = seconds;
+  }
+
+  absorbHit() {
+    if (this.shieldCharges <= 0) return false;
+    this.shieldCharges--;
+    this.grantInvulnerability(1.0);
+    return true;
   }
 
   knockback(fromX, fromY) {
@@ -160,13 +210,15 @@ export class Player {
 
     if (onGround) {
       this._coyote = COYOTE_TIME;
-      this._airJumps = 1;
-    }
-    else if (this._coyote > 0) this._coyote = this._coyote > h ? this._coyote - h : 0;
+      this._airJumps = this.airJumpsMax;
+      if (this.flyFuel < this.flyFuelMax) {
+        this.flyFuel = Math.min(this.flyFuelMax, this.flyFuel + 3 * h);
+      }
+    } else if (this._coyote > 0) this._coyote = this._coyote > h ? this._coyote - h : 0;
     if (this._buffer > 0) this._buffer = this._buffer > h ? this._buffer - h : 0;
 
     if (axis !== 0) {
-      this.vx += axis * (onGround ? RUN_ACCEL : AIR_ACCEL) * h;
+      this.vx += axis * (onGround ? RUN_ACCEL : AIR_ACCEL) * this.accelMul * h;
       this.facing = axis;
     } else if (onGround) {
       const f = GROUND_FRICTION * h;
@@ -176,7 +228,7 @@ export class Player {
 
     const speed = this.vx < 0 ? -this.vx : this.vx;
     if (!this.boost) {
-      if (axis !== 0 && onGround && speed >= MAX_SPEED - 12) {
+      if (axis !== 0 && onGround && speed >= this.maxSpeed - 12) {
         this._boostTime += h;
         if (this._boostTime >= BOOST_DELAY) {
           this.boost = true;
@@ -185,28 +237,34 @@ export class Player {
       } else {
         this._boostTime = 0;
       }
-    } else if (speed < MAX_SPEED * 0.9) {
+    } else if (speed < this.maxSpeed * 0.9) {
       this.boost = false;
       this._boostTime = 0;
     }
 
-    const cap = this.boost ? BOOST_SPEED : MAX_SPEED;
+    const cap = this.boost || this.speedBoost > 0 ? this.boostSpeed : this.maxSpeed;
     if (this.vx > cap) this.vx = cap;
     else if (this.vx < -cap) this.vx = -cap;
 
     if (this._buffer > 0 && this._coyote > 0) {
-      this.vy = JUMP_V;
+      this.vy = this.jumpV;
       this._buffer = 0;
       this._coyote = 0;
       this.grounded = false;
       this.spinning = true;
     } else if (this._buffer > 0 && this._airJumps > 0 && !onGround) {
-      // Double jump: second Space press while airborne.
-      this.vy = JUMP_V * 0.85;
+      // Extra air jumps (Cobalt/Verda/Aura get one, Verda gets two).
+      this.vy = this.jumpV * 0.85;
       this._buffer = 0;
-      this._airJumps = 0;
+      this._airJumps--;
       this.grounded = false;
       this.spinning = true;
+    } else if (!onGround && this.input.jumpHeld &&
+               (this.flyBoost > 0 || this.flyFuel > 0)) {
+      // Innate or power-up flight: hold jump to stay airborne.
+      if (this.flyBoost <= 0) this.flyFuel = Math.max(0, this.flyFuel - h);
+      this.vy = Math.max(this.vy - 2400 * h, -320);
+      this.spinning = false;
     } else {
       this.vy += GRAVITY * h;
       if (this.vy > TERMINAL_VY) this.vy = TERMINAL_VY;
@@ -244,7 +302,7 @@ export class Player {
         if (s > 0) {
           this.y = hit.y - PLAYER_H;
           this.grounded = true;
-          this._airJumps = 1;
+          this._airJumps = this.airJumpsMax;
           this.spinning = false;
         } else {
           this.y = hit.y + hit.h;
@@ -270,20 +328,22 @@ export class Player {
 
   _animate(dt) {
     const speed = this.vx < 0 ? -this.vx : this.vx;
-    let frames;
+    const prefix = this.framePrefix;
     let interval;
+    let count;
     let set;
 
     if (this.spinning) {
-      frames = ROLL_FRAMES;
       interval = 0.08;
+      count = 2;
       set = 1;
     } else if (speed > 15) {
-      frames = RUN_FRAMES;
       interval = 0.13 - (speed * 0.00016 < 0.07 ? speed * 0.00016 : 0.07);
+      count = 5;
       set = 0;
     } else {
-      if (this._frameName !== STAND_FRAME) this._applyFrame(STAND_FRAME);
+      const stand = prefix + '_stand';
+      if (this._frameName !== stand) this._applyFrame(stand);
       this._frameTime = 0;
       this._frameIndex = -1;
       this._animSet = -1;
@@ -300,7 +360,10 @@ export class Player {
     const idx = (this._frameTime / interval) | 0;
     if (idx !== this._frameIndex) {
       this._frameIndex = idx;
-      this._applyFrame(frames[idx % frames.length]);
+      const frame = set === 1
+        ? prefix + '_roll_' + (idx % count)
+        : prefix + '_run_' + (idx % count);
+      this._applyFrame(frame);
     }
   }
 
@@ -316,7 +379,9 @@ export class Player {
 
   _syncMesh() {
     const m = this.mesh;
-    m.position.set(this.x + PLAYER_W * 0.5, this.y + PLAYER_H * 0.5, 1);
+    // Align sprite feet with the bottom of the hitbox; frames are taller than
+    // the hitbox, so centring both would sink the sprite into the ground.
+    m.position.set(this.x + PLAYER_W * 0.5, this.y + PLAYER_H - this._frameH * 0.5, 1);
     m.scale.x = this.facing * this._frameW;
     m.visible = !(this._invuln > 0 && ((this._invuln * 20) | 0) % 2 === 0);
   }
