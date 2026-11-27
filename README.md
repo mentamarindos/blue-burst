@@ -1,63 +1,61 @@
 # Blue Burst — Room 01
 
-Prototipo 2D estilo Sonic hecho con three.js. Una sola sala, viewpoint fijo, pensado para correrse en PCs poco potentes.
+A 2D Sonic-style platformer for the browser built with three.js. One hand-made room plus an endless scrolling mode, designed to run well on low-end PCs.
 
-## Arranque
+## Run it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # genera dist/
-npm run preview  # sirve dist/
+npm run build    # outputs dist/
+npm run preview  # serves dist/
 ```
 
-## Controles
+## Controls
 
-- `Enter`: empezar / reintentar.
-- `Esc`: pausar / reanudar. En el modal, `↑`/`↓` (o `←`/`→`) eligen entre `REANUDAR` y `TERMINAR JUEGO`, y `Enter` confirma. `TERMINAR JUEGO` vuelve al menú principal para elegir personaje.
-- `←` / `→` (o `A` / `D`): moverse con inercia. Mantén para entrar en boost.
-- `Espacio` / `W` / `↑`: saltar. Pulsa dos veces seguidas para hacer doble salto.
+- `Enter`: start / retry.
+- `Esc`: pause / resume. In the pause modal, use `↑`/`↓` (or `←`/`→`) to choose between **RESUME** and **QUIT GAME**, then `Enter` to confirm. Quitting returns to the main menu.
+- `←` / `→` (or `A` / `D`): move with momentum. Keep running to enter boost.
+- `Space` / `W` / `↑`: jump. Press twice in mid-air for a double jump.
 
-## Personajes
+## Characters
 
-Elige en el menú antes de empezar:
+Pick one in the menu before starting:
 
-| Personaje | Habilidad |
+| Character | Ability |
 |---|---|
-| **SONIC** | Máxima velocidad y boost más rápido (660 px/s). Usa el sprite sheet aportado por el usuario. |
-| **VERDA** | Salto más alto y **triple salto** (dos impulsos en el aire). |
-| **RUBI** | **Escudo inicial**: absorbe el primer golpe sin perder anillos. |
-| **AURA** | **Vuelo**: mantén `Espacio` en el aire (combustible que se recarga al tocar suelo). |
+| **SONIC** | Highest top speed and fastest boost (660 px/s). Uses the user-supplied Sonic sprite sheet. |
+| **VERDA** | Higher jump and **triple jump** (two extra mid-air boosts). |
+| **RUBI** | **Starting shield**: absorbs the first hit without losing rings. |
+| **AURA** | **Flight**: hold `Space` in the air (fuel refills on the ground). |
 
-Cada uno tiene un **diseño pixel-art propio y silueta distinta** (no son variantes de color). Todos conservan el doble salto y la inercia. Pulsa `Enter` para lanzar endless con el personaje seleccionado.
+Every character has its own pixel-art design and silhouette. All of them keep the double jump and the inertial movement. Press `Enter` to start endless mode with the selected character.
 
-Los cuatro personajes se generan de forma determinista con `python tools/gen_characters.py`; `python tools/build_atlas.py` los regenera y empaqueta junto al resto de sprites en un único atlas.
+## Power-ups and lives
 
-## Power-ups y vidas
+Placed along the room (and duplicated in endless mode): **shield** (5 s immunity), **1UP** (extra life), **wings** (7 s flight), **magnet** (attracts rings for 7 s), and **speed** (5 s speed boost). Each is worth 250 points.
 
-Repartidos por la sala (y duplicados en endless): **escudo** (inmunidad 5 s), **1UP** (vida extra), **alas** (vuelo 7 s), **imán** (atrae anillos 7 s) y **rayo** (velocidad 5 s). Cada uno da 250 puntos.
+You start with **3 lives**. Dying costs one life and restarts the current mode with the same character and score. When all lives are gone, a red **GAME OVER** screen appears.
 
-Empiezas con **3 vidas**. Al morir pierdes una y vuelves a empezar el tipo de partida con el mismo personaje (y la misma puntuación); al agotar las vidas aparece **GAME OVER** en rojo.
+## Game modes
 
-## Modos de juego
+- **ROOM 01**: reach the blue goal post before the 60-second timer runs out. Click `ROOM 01`.
+- **ENDLESS** (`Enter` from the menu): no goal; the level scrolls faster and faster. Survive to earn points from distance, rings and enemies.
 
-- **ROOM 01**: gana llegando a la meta azul antes de que acaben los 60 s. Botón `ROOM 01`.
-- **ENDLESS** (`Enter` desde el menú): no hay meta; el escenario se desplaza infinitamente y cada vez más rápido. Sobrevive: sumas puntos por distancia, anillos y enemigos; al morir se acaba la partida.
-
-En ambos modos: salta sobre los enemigos para eliminarlos (spin attack), el contacto lateral te quita los anillos, los anillos valen 100 puntos y las espinas matan. Al agotar las vidas aparece un aviso rojo de **GAME OVER** con botón `REINTENTAR` (o `Enter`); en ROOM 01 agotar el tiempo muestra **TIME UP** en rojo.
+In both modes, jump on enemies to defeat them (spin attack), avoid side collisions that cost rings, and stay away from spikes. Running out of time in ROOM 01 shows a red **TIME UP** screen.
 
 ## Performance
 
-- Cámara ortográfica fija, `MeshBasicMaterial`, sin luces, sombras ni postprocesado.
-- Fondo con parallax de 4 capas (colinas, nubes, árboles y arbustos) en `InstancedMesh`; se desplaza según el avance del personaje o del scrolling infinito.
-- Backing store fijo de 960×540; DPR limitado a 1.25; `antialias:false`.
-- Un único atlas de 200×81 px (22 frames) compartido por todos los sprites.
-- Terreno en **1 draw call** (geometría merged con vertex colors); anillos y partículas en `InstancedMesh`; ~8 draw calls totales.
-- Pool de partículas (48), fixed timestep de 60 Hz, cero asignaciones por frame en las loops calientes.
-- Pausa automática cuando la pestaña está oculta.
+- Fixed orthographic camera, `MeshBasicMaterial`, no lights, shadows or post-processing.
+- Four-layer parallax background (hills, clouds, trees and bushes) using `InstancedMesh`.
+- Fixed 960×540 drawing buffer, DPR capped at 1.25, `antialias: false`.
+- A single sprite atlas (416×308 px, 56 frames) shared by every sprite.
+- Terrain rendered in **1 draw call** (merged geometry with vertex colors); rings and particles use `InstancedMesh`; about 8 draw calls in total.
+- Pool of 48 particles, fixed 60 Hz timestep, no per-frame allocations in the hot loops.
+- Simulation and rendering pause automatically when the tab is hidden.
 
 ## Assets
 
-Anillos y enemigos: **"8 Color Full Game Sprite & Tiles"** de **Amaweks** (OpenGameArt, CC-BY 4.0). Los cuatro personajes y los iconos de power-up son arte original generado por código. Ver `CREDITS.md`. El atlas se regenera con `python tools/build_atlas.py`.
+Rings and enemies: **"8 Color Full Game Sprite & Tiles"** by **Amaweks** (OpenGameArt, CC-BY 4.0). Sonic sprites by **Akitsumi & Cestar**. Verda, Rubi, Aura and the power-up icons are original procedural pixel art. See `CREDITS.md`. Regenerate the atlas with `python tools/build_atlas.py`.
 
-No afiliado a Sega. Prototipo técnico no comercial.
+Not affiliated with Sega. Unofficial, non-commercial tech demo.
