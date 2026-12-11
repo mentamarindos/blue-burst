@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070f" />
+    <title>BLUE BURST 3D — Emerald Run</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="game" aria-label="Blue Burst 3D"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="hud-topleft">
+          <div class="hud-stat"><span class="ring-icon" aria-hidden="true"></span><span id="rings-count">0</span></div>
+          <div class="hud-stat"><span class="gem-icon" aria-hidden="true">◆</span><span id="gems-count">0</span></div>
+          <div class="hud-stat"><span id="lives-count" aria-label="Vidas">♥♥♥</span></div>
+        </div>
+
+        <div class="hud-topcenter">
+          <div id="score-box">PUNTOS <span id="score-val">0</span> <span id="mult-val"></span></div>
+          <div id="gem-compass"><span class="gem-label">GEMA</span> <span id="gem-arrow">➤</span> <span id="gem-dist">--m</span></div>
+        </div>
+
+        <div class="hud-bottomleft">
+          <div class="boost-head"><span class="boost-label">BOOST</span><span id="speed-val">0 km/h</span></div>
+          <div id="boost-bar"><div id="boost-fill"></div></div>
+        </div>
+
+        <div class="hud-bottomright"><span id="dist-val">0m</span></div>
+      </div>
+
+      <div id="toast"></div>
+
+      <div id="touch" class="hidden">
+        <div class="touch-cluster touch-left">
+          <button type="button" class="touch-btn" data-act="fwd" aria-label="Adelante">▲</button>
+          <button type="button" class="touch-btn" data-act="left" aria-label="Izquierda">◀</button>
+          <button type="button" class="touch-btn" data-act="back" aria-label="Atrás">▼</button>
+          <button type="button" class="touch-btn" data-act="right" aria-label="Derecha">▶</button>
+        </div>
+        <div class="touch-cluster touch-right">
+          <button type="button" class="touch-btn" data-act="boost" aria-label="Boost">BOOST</button>
+          <button type="button" class="touch-btn" data-act="jump" aria-label="Saltar">SALTAR</button>
+        </div>
+      </div>
+
+      <div id="menu" class="overlay">
+        <div class="panel">
+          <h1>BLUE BURST 3D</h1>
+          <p class="subtitle">EMERALD RUN — MODO INFINITO</p>
+          <p class="pitch">Esquiva a los robots. Recoge anillos y gemas. Corre sin parar.</p>
+          <ul class="controls-list">
+            <li><kbd>W</kbd> / <kbd>↑</kbd> — Correr (acelera hacia donde mira Sonic)</li>
+            <li><kbd>A</kbd>/<kbd>D</kbd> o <kbd>←</kbd>/<kbd>→</kbd> — Girar</li>
+            <li><kbd>S</kbd> / <kbd>↓</kbd> — Frenar / retroceder</li>
+            <li><kbd>Espacio</kbd> — Saltar (en el aire junto a un robot: homing)</li>
+            <li><kbd>Shift</kbd> — Boost</li>
+            <li><kbd>F</kbd> — Spin dash</li>
+            <li><kbd>Q</kbd>/<kbd>E</kbd> o arrastrar — Cámara (temporal; vuelve sola detrás de Sonic)</li>
+            <li><kbd>Enter</kbd> — Empezar / reintentar</li>
+            <li><kbd>M</kbd> Sonido</li>
+            <li><kbd>Esc</kbd> Pausa</li>
+          </ul>
+          <p id="best-line"></p>
+          <div class="buttons">
+            <button id="start-btn" type="button">¡A CORRER!</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gameover" class="overlay hidden">
+        <div class="panel">
+          <h1>FIN DEL JUEGO</h1>
+          <p id="final-stats"></p>
+          <div class="buttons">
+            <button id="retry-btn" type="button">OTRA VEZ</button>
+            <button id="menu-btn" type="button">MENÚ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <div class="panel">
+          <h1>PAUSA</h1>
+          <div class="buttons">
+            <button id="resume-btn" type="button">SEGUIR</button>
+            <button id="quit-btn" type="button">TERMINAR</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
